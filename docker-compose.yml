@@ -1,0 +1,22 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16   # Postgres with vector support (for AI later)
+    environment:
+      POSTGRES_USER: teamspace
+      POSTGRES_PASSWORD: teamspace
+      POSTGRES_DB: teamspace
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+
+  mongo:
+    image: mongo:7
+    ports: ["27017:27017"]
+    volumes: [mongodata:/data/db]
+
+  redis:
+    image: redis:7
+    ports: ["6379:6379"]
+
+volumes:
+  pgdata:
+  mongodata:
