@@ -1,0 +1,29 @@
+import cookieParser from "cookie-parser";
+import cors from "cors";
+import express from "express";
+import { env } from "./config/env";
+import { errorHandler } from "./middleware/errorHandler";
+import { requireAuth } from "./middleware/requireAuth";
+import { requireRole } from "./middleware/requireRole";
+import authRoutes from "./modules/auth/auth.routes";
+import projectRoutes from "./modules/projects/project.routes";
+import { invitationRouter, workspaceRouter } from "./modules/workspaces/workspace.routes";
+import { HttpError } from "./utils/httpError";
+
+export const app = express();
+
+app.use(cors({ origin: env.CLIENT_URL, credentials: true }));
+app.use(express.json());
+app.use(cookieParser());
+
+app.get("/health", (_req, res) => {
+  res.json({ status: "ok" });
+});
+
+app.use("/auth", authRoutes);
+app.use("/invitations", invitationRouter);
+app.use("/workspaces/:workspaceId/projects", requireAuth, requireRole("MEMBER"), projectRoutes);
+app.use("/workspaces", workspaceRouter);
+
+app.use((_req, _res, next) => next(new HttpError(404, "Route not found")));
+app.use(errorHandler);    
