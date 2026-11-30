@@ -3,6 +3,8 @@ import { prisma } from "../../lib/prisma";
 import { HttpError } from "../../utils/httpError";
 import { getProject } from "../projects/project.service";
 import { CreateTaskInput, ListTasksQuery, UpdateTaskInput } from "./task.schema";
+import { logActivity } from "../activity/activity.service";
+import { notify } from "../notifications/notification.service";
 
 const assigneeSelect = { select: { id: true, name: true } };
 
@@ -48,10 +50,25 @@ export async function createTask(
 ) {
   await getProject(workspaceId, projectId);
   await assertAssignee(workspaceId, input.assigneeId);
-  return prisma.task.create({
+  const task = await prisma.task.create({
     data: { ...input, projectId, createdById: userId },
     include: { assignee: assigneeSelect },
   });
+  logActivity({
+    workspaceId, projectId, actorId: userId, type: "task.created",
+    entityId: task.id, meta: { title: task.title },
+  });
+  if (task.assigneeId) {
+    notify({
+      userId: task.assigneeId, actorId: userId, workspaceId, type: "task.assigned",
+      taskTitle: task.title, link: { projectId, taskId: task.id },
+    });
+  
+
+} else {
+  console.log("NO ASSIGNEE FOUND. NOTIFICATION SKIPPED.");
+}
+  return task;
 }
 
 export async function getTask(workspaceId: string, projectId: string, taskId: string) {
@@ -67,15 +84,37 @@ export async function updateTask(
   workspaceId: string,
   projectId: string,
   taskId: string,
+  actorId: string,
   input: UpdateTaskInput
 ) {
-  await getTask(workspaceId, projectId, taskId);
+  const before = await getTask(workspaceId, projectId, taskId);
   await assertAssignee(workspaceId, input.assigneeId);
-  return prisma.task.update({
+  const task = await prisma.task.update({
     where: { id: taskId },
     data: input,
     include: { assignee: assigneeSelect },
   });
+
+  const base = { workspaceId, projectId, actorId, entityId: taskId };
+  if (input.status && input.status !== before.status) {
+    logActivity({
+      ...base, type: "task.status_changed",
+      meta: { title: task.title, from: before.status, to: input.status },
+    });
+  }
+  if (input.assigneeId !== undefined && input.assigneeId !== before.assigneeId) {
+    logActivity({
+      ...base, type: "task.assigned",
+      meta: { title: task.title, assigneeId: input.assigneeId },
+    });
+    if (input.assigneeId) {
+      notify({
+        userId: input.assigneeId, actorId, workspaceId, type: "task.assigned",
+        taskTitle: task.title, link: { projectId, taskId },
+      });
+    }
+  }
+  return task;
 }
 
 export async function deleteTask(
@@ -89,4 +128,8 @@ export async function deleteTask(
     throw new HttpError(403, "Members can only delete tasks they created");
   }
   await prisma.task.delete({ where: { id: taskId } });
+  logActivity({
+    workspaceId, projectId, actorId: actor.id, type: "task.deleted",
+    entityId: taskId, meta: { title: task.title },
+  });
 }

@@ -26,7 +26,7 @@ export const get = asyncHandler(async (req, res) => {
 
 export const update = asyncHandler(async (req, res) => {
   const { workspaceId, projectId, taskId } = ids(req);
-  res.json(await svc.updateTask(workspaceId, projectId, taskId, req.body));
+  res.json(await svc.updateTask(workspaceId, projectId, taskId, req.user!.id, req.body));
 });
 
 export const remove = asyncHandler(async (req, res) => {

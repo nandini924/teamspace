@@ -9,6 +9,7 @@ const schema = z.object({
   JWT_ACCESS_SECRET: z.string().min(16),
   JWT_REFRESH_SECRET: z.string().min(16),
   CLIENT_URL: z.string().default("http://localhost:5173"),
+  MONGO_URL: z.string().default("mongodb://localhost:27017/teamspace"),
 });
 
 export const env = schema.parse(process.env);

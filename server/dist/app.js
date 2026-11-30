@@ -1,0 +1,34 @@
+"use strict";
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.app = void 0;
+const cookie_parser_1 = __importDefault(require("cookie-parser"));
+const cors_1 = __importDefault(require("cors"));
+const express_1 = __importDefault(require("express"));
+const env_1 = require("./config/env");
+const errorHandler_1 = require("./middleware/errorHandler");
+const requireAuth_1 = require("./middleware/requireAuth");
+const requireRole_1 = require("./middleware/requireRole");
+const auth_routes_1 = __importDefault(require("./modules/auth/auth.routes"));
+const project_routes_1 = __importDefault(require("./modules/projects/project.routes"));
+const workspace_routes_1 = require("./modules/workspaces/workspace.routes");
+const httpError_1 = require("./utils/httpError");
+const activity_routes_1 = __importDefault(require("./modules/activity/activity.routes"));
+const notification_routes_1 = __importDefault(require("./modules/notifications/notification.routes"));
+exports.app = (0, express_1.default)();
+exports.app.use((0, cors_1.default)({ origin: env_1.env.CLIENT_URL, credentials: true }));
+exports.app.use(express_1.default.json());
+exports.app.use((0, cookie_parser_1.default)());
+exports.app.get("/health", (_req, res) => {
+    res.json({ status: "ok" });
+});
+exports.app.use("/auth", auth_routes_1.default);
+exports.app.use("/invitations", workspace_routes_1.invitationRouter);
+exports.app.use("/workspaces/:workspaceId/projects", requireAuth_1.requireAuth, (0, requireRole_1.requireRole)("MEMBER"), project_routes_1.default);
+exports.app.use("/workspaces", workspace_routes_1.workspaceRouter);
+exports.app.use("/workspaces/:workspaceId/activity", requireAuth_1.requireAuth, (0, requireRole_1.requireRole)("MEMBER"), activity_routes_1.default);
+exports.app.use("/notifications", notification_routes_1.default);
+exports.app.use((_req, _res, next) => next(new httpError_1.HttpError(404, "Route not found")));
+exports.app.use(errorHandler_1.errorHandler);

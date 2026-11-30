@@ -9,6 +9,8 @@ import authRoutes from "./modules/auth/auth.routes";
 import projectRoutes from "./modules/projects/project.routes";
 import { invitationRouter, workspaceRouter } from "./modules/workspaces/workspace.routes";
 import { HttpError } from "./utils/httpError";
+import activityRoutes from "./modules/activity/activity.routes";
+import notificationRoutes from "./modules/notifications/notification.routes";
 
 export const app = express();
 
@@ -25,5 +27,7 @@ app.use("/invitations", invitationRouter);
 app.use("/workspaces/:workspaceId/projects", requireAuth, requireRole("MEMBER"), projectRoutes);
 app.use("/workspaces", workspaceRouter);
 
+app.use("/workspaces/:workspaceId/activity", requireAuth, requireRole("MEMBER"), activityRoutes);
+app.use("/notifications", notificationRoutes);
 app.use((_req, _res, next) => next(new HttpError(404, "Route not found")));
 app.use(errorHandler);    

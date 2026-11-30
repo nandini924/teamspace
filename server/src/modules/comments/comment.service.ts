@@ -1,9 +1,9 @@
 import type { Role } from "@prisma/client";
 import { prisma } from "../../lib/prisma";
 import { HttpError } from "../../utils/httpError";
-import { getTask } from "../tasks/task.service";
-// Phase C: import { logActivity } from "../activity/activity.service";
-// Phase C: import { notify } from "../notifications/notification.service";
+import { getTask } from "../tasks/task.service"; 
+import { logActivity } from "../activity/activity.service";
+ import { notify } from "../notifications/notification.service";
 
 const authorSelect = { select: { id: true, name: true } };
 
@@ -33,6 +33,18 @@ export async function createComment(
     include: { author: authorSelect },
   });
   // Phase C: log activity + notify task.assigneeId and task.createdById here
+
+logActivity({
+  workspaceId, projectId, actorId: userId, type: "comment.created",
+  entityId: taskId, meta: { title: task.title, commentId: comment.id },
+});
+const recipients = new Set([task.assigneeId, task.createdById].filter(Boolean) as string[]);
+for (const r of recipients) {
+  notify({
+    userId: r, actorId: userId, workspaceId, type: "comment.created",
+    taskTitle: task.title, link: { projectId, taskId },
+  });
+}
   return comment;
 }
 
