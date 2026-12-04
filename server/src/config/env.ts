@@ -10,6 +10,7 @@ const schema = z.object({
   JWT_REFRESH_SECRET: z.string().min(16),
   CLIENT_URL: z.string().default("http://localhost:5173"),
   MONGO_URL: z.string().default("mongodb://localhost:27017/teamspace"),
+  REDIS_URL: z.string().default("redis://localhost:6379"),
 });
 
 export const env = schema.parse(process.env);

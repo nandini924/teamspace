@@ -5,6 +5,7 @@ import { getProject } from "../projects/project.service";
 import { CreateTaskInput, ListTasksQuery, UpdateTaskInput } from "./task.schema";
 import { logActivity } from "../activity/activity.service";
 import { notify } from "../notifications/notification.service";
+import { bumpTasksVersion, cached, getTasksVersion } from "../../utils/cache";
 
 const assigneeSelect = { select: { id: true, name: true } };
 
@@ -18,7 +19,31 @@ async function assertAssignee(workspaceId: string, assigneeId?: string | null) {
 }
 
 export async function listTasks(workspaceId: string, projectId: string, q: ListTasksQuery) {
-  await getProject(workspaceId, projectId);
+  await getProject(workspaceId, projectId); // authorization BEFORE the cache, always
+
+  const version = await getTasksVersion(projectId);
+  const key = `tasks:${projectId}:v${version}:${JSON.stringify(q)}`;
+
+  return cached(key, 60, async () => {
+    const where: Prisma.TaskWhereInput = {
+      projectId,
+      ...(q.status && { status: q.status }),
+      ...(q.priority && { priority: q.priority }),
+      ...(q.assigneeId && { assigneeId: q.assigneeId }),
+      ...(q.search && { title: { contains: q.search, mode: "insensitive" } }),
+    };
+    const [items, total] = await prisma.$transaction([
+      prisma.task.findMany({
+        where,
+        orderBy: { [q.sort]: q.order } as Prisma.TaskOrderByWithRelationInput,
+        skip: (q.page - 1) * q.limit,
+        take: q.limit,
+        include: { assignee: assigneeSelect },
+      }),
+      prisma.task.count({ where }),
+    ]);
+    return { items, page: q.page, limit: q.limit, total, totalPages: Math.ceil(total / q.limit) };
+  });
 
   const where: Prisma.TaskWhereInput = {
     projectId,
@@ -54,6 +79,7 @@ export async function createTask(
     data: { ...input, projectId, createdById: userId },
     include: { assignee: assigneeSelect },
   });
+  await bumpTasksVersion(projectId);
   logActivity({
     workspaceId, projectId, actorId: userId, type: "task.created",
     entityId: task.id, meta: { title: task.title },
@@ -95,6 +121,8 @@ export async function updateTask(
     include: { assignee: assigneeSelect },
   });
 
+  await bumpTasksVersion(projectId);   
+
   const base = { workspaceId, projectId, actorId, entityId: taskId };
   if (input.status && input.status !== before.status) {
     logActivity({
@@ -128,6 +156,7 @@ export async function deleteTask(
     throw new HttpError(403, "Members can only delete tasks they created");
   }
   await prisma.task.delete({ where: { id: taskId } });
+  await bumpTasksVersion(projectId); 
   logActivity({
     workspaceId, projectId, actorId: actor.id, type: "task.deleted",
     entityId: taskId, meta: { title: task.title },
