@@ -13,6 +13,11 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
     });
     return;
   }
+  if ((err as { type?: string }).type === "entity.parse.failed") {
+  res.status(400).json({ error: { message: "Invalid JSON in request body" } });
+  return;
+}
+  
   if (err instanceof HttpError) {
     res.status(err.status).json({ error: { message: err.message, details: err.details } });
     return;

@@ -11,9 +11,11 @@ import { invitationRouter, workspaceRouter } from "./modules/workspaces/workspac
 import { HttpError } from "./utils/httpError";
 import activityRoutes from "./modules/activity/activity.routes";
 import notificationRoutes from "./modules/notifications/notification.routes";
+import helmet from "helmet";
+import { authLimiter } from "./middleware/rateLimit";
 
 export const app = express();
-
+app.use(helmet());
 app.use(cors({ origin: env.CLIENT_URL, credentials: true }));
 app.use(express.json());
 app.use(cookieParser());
@@ -21,7 +23,8 @@ app.use(cookieParser());
 app.get("/health", (_req, res) => {
   res.json({ status: "ok" });
 });
-
+app.use("/auth/login", authLimiter);
+app.use("/auth/register", authLimiter);
 app.use("/auth", authRoutes);
 app.use("/invitations", invitationRouter);
 app.use("/workspaces/:workspaceId/projects", requireAuth, requireRole("MEMBER"), projectRoutes);
