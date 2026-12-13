@@ -2,6 +2,8 @@ import mongoose from "mongoose";
 import { prisma } from "../../lib/prisma";
 import { HttpError } from "../../utils/httpError";
 import { Notification } from "./notification.model";
+import { emitToUser } from "../../sockets";
+
 
 const templates = {
   "task.assigned": (who: string, title: string) => `${who} assigned you to "${title}"`,
@@ -36,6 +38,7 @@ export function notify(n: NotifyInput) {
       message: templates[n.type](actor?.name ?? "Someone", n.taskTitle),
       link: n.link,
     });
+    emitToUser(n.userId, "notification:changed", {});
   })().catch((err) => console.error("notify failed:", err.message));
 }
 

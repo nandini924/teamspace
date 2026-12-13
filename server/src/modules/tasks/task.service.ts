@@ -6,6 +6,7 @@ import { CreateTaskInput, ListTasksQuery, UpdateTaskInput } from "./task.schema"
 import { logActivity } from "../activity/activity.service";
 import { notify } from "../notifications/notification.service";
 import { bumpTasksVersion, cached, getTasksVersion } from "../../utils/cache";
+import { emitToProject } from "../../sockets";
 
 const assigneeSelect = { select: { id: true, name: true } };
 
@@ -80,6 +81,7 @@ export async function createTask(
     include: { assignee: assigneeSelect },
   });
   await bumpTasksVersion(projectId);
+  emitToProject(projectId, "task:changed", { workspaceId, projectId, taskId: task.id });
   logActivity({
     workspaceId, projectId, actorId: userId, type: "task.created",
     entityId: task.id, meta: { title: task.title },
@@ -121,7 +123,8 @@ export async function updateTask(
     include: { assignee: assigneeSelect },
   });
 
-  await bumpTasksVersion(projectId);   
+  await bumpTasksVersion(projectId); 
+  emitToProject(projectId, "task:changed", { workspaceId, projectId, taskId });  
 
   const base = { workspaceId, projectId, actorId, entityId: taskId };
   if (input.status && input.status !== before.status) {
@@ -157,6 +160,7 @@ export async function deleteTask(
   }
   await prisma.task.delete({ where: { id: taskId } });
   await bumpTasksVersion(projectId); 
+  emitToProject(projectId, "task:changed", { workspaceId, projectId, taskId });
   logActivity({
     workspaceId, projectId, actorId: actor.id, type: "task.deleted",
     entityId: taskId, meta: { title: task.title },

@@ -6,6 +6,7 @@ import Avatar from "../../components/Avatar";
 import { ArrowLeftIcon, CalendarIcon, PlusIcon } from "../../components/Icons";
 import type { Paginated, Task, TaskStatus } from "../../lib/types";
 import TaskModal from "./TaskModal";
+import { useProjectRoom } from "../../lib/useRealtime";
 
 const COLUMNS: { status: TaskStatus; label: string }[] = [
   { status: "TODO", label: "To do" },
@@ -15,6 +16,7 @@ const COLUMNS: { status: TaskStatus; label: string }[] = [
 
 export default function ProjectBoardPage() {
   const { workspaceId = "", projectId = "" } = useParams();
+  useProjectRoom(workspaceId, projectId);
   const qc = useQueryClient();
   const [selected, setSelected] = useState<Task | "new" | null>(null);
   const [overColumn, setOverColumn] = useState<TaskStatus | null>(null);

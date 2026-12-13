@@ -9,8 +9,9 @@ export const api = axios.create({ baseURL, withCredentials: true });
 let accessToken: string | null = null;
 export const setAccessToken = (t: string | null) => {
   accessToken = t;
+ 
 };
-
+export const getAccessToken = () => accessToken;
 let onAuthFailure: (() => void) | null = null;
 export const setAuthFailureHandler = (fn: () => void) => {
   onAuthFailure = fn;

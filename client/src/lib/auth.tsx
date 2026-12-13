@@ -4,6 +4,7 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { api, refreshAccessToken, setAccessToken, setAuthFailureHandler } from "./api";
 import type { User } from "./types";
+import { disconnectSocket } from "./socket";
 
 interface AuthValue {
   user: User | null;
@@ -23,6 +24,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // On first load, try to restore the session using the refresh cookie
   useEffect(() => {
     setAuthFailureHandler(() => {
+      disconnectSocket();
       setUser(null);
       qc.clear();
     });
@@ -59,6 +61,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       await api.post("/auth/logout");
     } finally {
+      disconnectSocket();
       setAccessToken(null);
       setUser(null);
       qc.clear(); // never leave one user's cached data for the next login

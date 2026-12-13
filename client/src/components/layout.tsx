@@ -5,8 +5,10 @@ import { useAuth } from "../lib/auth";
 import type { Workspace } from "../lib/types";
 import Avatar, { colorFor } from "./Avatar";
 import NotificationBell from "../features/notifications/NotificationBell";
+import { useUserRealtime } from "../lib/useRealtime";
 
 export default function Layout() {
+  useUserRealtime();
   const { user, logout } = useAuth();
 
   const workspaces = useQuery({

@@ -4,6 +4,7 @@ import { HttpError } from "../../utils/httpError";
 import { getTask } from "../tasks/task.service"; 
 import { logActivity } from "../activity/activity.service";
  import { notify } from "../notifications/notification.service";
+ import { emitToProject } from "../../sockets";
 
 const authorSelect = { select: { id: true, name: true } };
 
@@ -45,6 +46,8 @@ for (const r of recipients) {
     taskTitle: task.title, link: { projectId, taskId },
   });
 }
+
+ emitToProject(projectId, "comment:changed", { workspaceId, projectId, taskId });
   return comment;
 }
 
@@ -61,9 +64,11 @@ export async function updateComment(
   await getTask(workspaceId, projectId, taskId);
   const c = await getComment(taskId, commentId);
   if (c.authorId !== userId) throw new HttpError(403, "You can only edit your own comments");
-  return prisma.comment.update({
+  const updated = await prisma.comment.update({
     where: { id: commentId }, data: { body }, include: { author: authorSelect },
   });
+  emitToProject(projectId, "comment:changed", { workspaceId, projectId, taskId });
+  return updated;
 }
 
 export async function deleteComment(
@@ -77,4 +82,5 @@ export async function deleteComment(
     throw new HttpError(403, "Only the author or an admin can delete this comment");
   }
   await prisma.comment.delete({ where: { id: commentId } });
+  emitToProject(projectId, "comment:changed", { workspaceId, projectId, taskId });
 }
