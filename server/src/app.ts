@@ -13,6 +13,8 @@ import activityRoutes from "./modules/activity/activity.routes";
 import notificationRoutes from "./modules/notifications/notification.routes";
 import helmet from "helmet";
 import { authLimiter } from "./middleware/rateLimit";
+import aiRoutes from "./modules/ai/ai.routes";
+import { aiLimiter } from "./middleware/rateLimit";
 
 export const app = express();
 app.use(helmet());
@@ -29,6 +31,7 @@ app.use("/auth", authRoutes);
 app.use("/invitations", invitationRouter);
 app.use("/workspaces/:workspaceId/projects", requireAuth, requireRole("MEMBER"), projectRoutes);
 app.use("/workspaces", workspaceRouter);
+app.use("/workspaces/:workspaceId/ai", requireAuth, requireRole("MEMBER"), aiLimiter, aiRoutes);
 
 app.use("/workspaces/:workspaceId/activity", requireAuth, requireRole("MEMBER"), activityRoutes);
 app.use("/notifications", notificationRoutes);

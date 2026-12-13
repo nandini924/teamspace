@@ -38,6 +38,7 @@ model User {
   comments      Comment[]
   refreshTokens RefreshToken[]
   invitesSent   Invitation[]
+  AiUsage       AiUsage[]
 }
 
 model RefreshToken {
@@ -59,6 +60,7 @@ model Workspace {
   memberships Membership[]
   projects    Project[]
   invitations Invitation[]
+  aiUsage       AiUsage[]
 }
 
 // Many-to-many between User and Workspace, with a role on each pair.
@@ -137,4 +139,19 @@ model Comment {
   updatedAt DateTime @updatedAt
 
   @@index([taskId])
+}
+model AiUsage {
+  id           String    @id @default(uuid())
+  userId       String?
+  workspaceId  String
+  feature      String
+  model        String
+  inputTokens  Int
+  outputTokens Int
+  createdAt    DateTime  @default(now())
+  user         User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  workspace    Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([workspaceId, createdAt])
 }
