@@ -7,5 +7,6 @@ const router = Router({ mergeParams: true });
 
 router.post("/ping", validate(pingSchema), c.ping);
 router.get("/usage", c.usage);
+router.post("/tasks/:taskId/summary", c.summarize);
 
 export default router;
