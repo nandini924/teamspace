@@ -67,3 +67,12 @@ export const summarize = asyncHandler(async (req, res) => {
   res.write("event: done\ndata: {}\n\n");
   res.end();
 });
+
+export const subtasks = asyncHandler(async (req, res) => {
+  const result = await svc.generateSubtasks({
+    userId: req.user!.id,
+    workspaceId: req.params.workspaceId as string,
+    ...req.body, // already validated and defaulted by subtasksInput
+  });
+  res.json({ subtasks: result });
+});

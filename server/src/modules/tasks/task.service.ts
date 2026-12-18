@@ -98,7 +98,19 @@ export async function createTask(
 }
   return task;
 }
-
+// Goes through createTask, so permissions, activity, cache and sockets all behave as usual
+export async function createTasksBulk(
+  workspaceId: string,
+  projectId: string,
+  userId: string,
+  inputs: CreateTaskInput[]
+) {
+  const created = [];
+  for (const input of inputs) {
+    created.push(await createTask(workspaceId, projectId, userId, input));
+  }
+  return created;
+}
 export async function getTask(workspaceId: string, projectId: string, taskId: string) {
   const task = await prisma.task.findFirst({
     where: { id: taskId, projectId, project: { workspaceId } },

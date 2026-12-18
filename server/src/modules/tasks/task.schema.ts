@@ -13,6 +13,7 @@ export const createTaskSchema = z.object({
 });
 
 export const updateTaskSchema = createTaskSchema.partial();
+export const bulkCreateSchema = z.object({ tasks: z.array(createTaskSchema).min(1).max(20) });
 
 export const listTasksQuery = z.object({
   status: status.optional(),
